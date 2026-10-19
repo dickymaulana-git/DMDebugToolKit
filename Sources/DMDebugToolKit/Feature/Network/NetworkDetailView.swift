@@ -827,28 +827,25 @@ struct NetworkDetailView: View {
             .padding(.horizontal, 12)
             .padding(.top, 10)
 
-            ScrollView(.vertical, showsIndicators: true) {
-                Text(value)
-                    .font(
-                        .system(
-                            size: 12,
-                            design: .monospaced
-                        )
+            Text(formattedBody(value))
+                .font(
+                    .system(
+                        size: 12,
+                        design: .monospaced
                     )
-                    .foregroundColor(.primary)
-                    .textSelection(.enabled)
-                    .frame(
-                        maxWidth: .infinity,
-                        alignment: .leading
-                    )
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(
-                        horizontal: false,
-                        vertical: true
-                    )
-                    .padding(12)
-            }
-            .frame(maxHeight: 360)
+                )
+                .foregroundColor(.primary)
+                .textSelection(.enabled)
+                .frame(
+                    maxWidth: .infinity,
+                    alignment: .leading
+                )
+                .multilineTextAlignment(.leading)
+                .fixedSize(
+                    horizontal: false,
+                    vertical: true
+                )
+                .padding(12)
         }
         .frame(
             maxWidth: .infinity,
@@ -860,6 +857,148 @@ struct NetworkDetailView: View {
             )
             .fill(DebugUIStyle.cardBackground)
         )
+    }
+
+    private func formattedBody(_ value: String) -> String {
+        let source = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !source.isEmpty else { return value }
+
+        let isValidJSON: Bool
+        if let data = source.data(using: .utf8) {
+            isValidJSON = (try? JSONSerialization.jsonObject(
+                with: data,
+                options: [.fragmentsAllowed]
+            )) != nil
+        } else {
+            isValidJSON = false
+        }
+
+        // Only format JSON or JSON-like payloads. Keep ordinary text untouched.
+        guard isValidJSON || source.hasPrefix("{") || source.hasPrefix("[") else {
+            return value
+        }
+
+        if let formatted = prettyFormatJSON(source) {
+            return formatted
+        }
+
+        // If this is a JSON string containing another JSON document, format the decoded value too.
+        if let data = source.data(using: .utf8),
+           let decodedString = try? JSONSerialization.jsonObject(
+                with: data,
+                options: [.fragmentsAllowed]
+           ) as? String {
+            let decoded = decodedString.trimmingCharacters(in: .whitespacesAndNewlines)
+            if decoded.hasPrefix("{") || decoded.hasPrefix("[") {
+                return prettyFormatJSON(decoded) ?? decoded
+            }
+        }
+
+        return value
+    }
+
+    /// Pretty-prints JSON-like text while preserving key order and respecting escaped quotes.
+    /// This also handles payloads that JSONSerialization rejects but are still structurally JSON-like.
+    private func prettyFormatJSON(_ source: String) -> String? {
+        let characters = Array(source)
+        var output = ""
+        var depth = 0
+        var isInsideString = false
+        var isEscaped = false
+        var expectedClosers: [Character] = []
+        var sawContainer = false
+        var index = 0
+
+        func indent(_ level: Int) -> String {
+            String(repeating: "  ", count: max(0, level))
+        }
+
+        func isWhitespace(_ character: Character) -> Bool {
+            character == " " || character == "\n" || character == "\r" || character == "\t"
+        }
+
+        while index < characters.count {
+            let character = characters[index]
+
+            if isInsideString {
+                output.append(character)
+
+                if isEscaped {
+                    isEscaped = false
+                } else if character == "\\" {
+                    isEscaped = true
+                } else if character == "\"" {
+                    isInsideString = false
+                }
+
+                index += 1
+                continue
+            }
+
+            switch character {
+            case "\"":
+                isInsideString = true
+                output.append(character)
+
+            case "{", "[":
+                sawContainer = true
+                let closer: Character = character == "{" ? "}" : "]"
+                expectedClosers.append(closer)
+                output.append(character)
+
+                var nextIndex = index + 1
+                while nextIndex < characters.count && isWhitespace(characters[nextIndex]) {
+                    nextIndex += 1
+                }
+
+                // Keep empty objects and arrays compact, like Prettier: {} and [].
+                if nextIndex < characters.count && characters[nextIndex] == closer {
+                    output.append(closer)
+                    expectedClosers.removeLast()
+                    index = nextIndex + 1
+                    continue
+                }
+
+                depth += 1
+                output += "\n" + indent(depth)
+
+            case "}", "]":
+                guard let expected = expectedClosers.last, expected == character else {
+                    return nil
+                }
+
+                expectedClosers.removeLast()
+                depth = max(0, depth - 1)
+
+                // Avoid adding duplicate blank lines before closing delimiters.
+                while output.last == " " || output.last == "\n" || output.last == "\t" || output.last == "\r" {
+                    output.removeLast()
+                }
+
+                output += "\n" + indent(depth)
+                output.append(character)
+
+            case ",":
+                output.append(",")
+                output += "\n" + indent(depth)
+
+            case ":":
+                output += ": "
+
+            default:
+                if !isWhitespace(character) {
+                    output.append(character)
+                }
+            }
+
+            index += 1
+        }
+
+        guard !isInsideString, expectedClosers.isEmpty, sawContainer else {
+            return nil
+        }
+
+        return output
     }
 
     // MARK: - Copy Button
@@ -1140,7 +1279,7 @@ struct NetworkDetailView_Previews: PreviewProvider {
         Group {
             NavigationView {
                 NetworkDetailView(
-                    log: DebugPreviewData.networkLogs[0]
+                    log: DebugPreviewData.networkLogs[1]
                 )
             }
             .navigationViewStyle(.stack)

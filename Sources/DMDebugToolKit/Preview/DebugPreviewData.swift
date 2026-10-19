@@ -64,7 +64,71 @@ enum DebugPreviewData {
               "expiresIn": 3600,
               "user": {
                 "id": 1001,
-                "name": "Demo User"
+                "name": "Demo User",
+                "id": 1001,
+                "name": "Demo User",
+                  "user": {
+                    "id": 1001,
+                    "name": "Demo User",
+                    "id": 1001,
+                    "name": "Demo User"
+                  }
+            "user": {"id": 1001, "name": "Demo User", "id": 1001, "name": "Demo User",
+                              "user": {
+                                "id": 1001,
+                                "name": "Demo User",
+                                "id": 1001,
+                                "name": "Demo User"
+                              }
+                          }
+                          "user": {
+                            "id": 1001,
+                            "name": "Demo User",
+                            "id": 1001,
+                            "name": "Demo User",
+                              "user": {
+                                "id": 1001,
+                                "name": "Demo User",
+                                "id": 1001,
+                                "name": "Demo User"
+                              }
+                          }
+                          "user": {
+                            "id": 1001,
+                            "name": "Demo User",
+                            "id": 1001,
+                            "name": "Demo User",
+                              "user": {
+                                "id": 1001,
+                                "name": "Demo User",
+                                "id": 1001,
+                                "name": "Demo User"
+                              }
+                          }
+                          "user": {
+                            "id": 1001,
+                            "name": "Demo User",
+                            "id": 1001,
+                            "name": "Demo User",
+                              "user": {
+                                "id": 1001,
+                                "name": "Demo User",
+                                "id": 1001,
+                                "name": "Demo User"
+                              }
+                          }
+                          "user": {
+                            "id": 1001,
+                            "name": "Demo User",
+                            "id": 1001,
+                            "name": "Demo User",
+                              "user": {
+                                "id": 1001,
+                                "name": "Demo User",
+                                "id": 1001,
+                                "name": "Demo User"
+                              }
+                          }
               }
             }
             """

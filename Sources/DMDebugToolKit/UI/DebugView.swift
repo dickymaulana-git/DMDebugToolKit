@@ -13,7 +13,7 @@ private enum DebugMenuColors {
 
 struct DebugView: View {
 
-    private static let appVersion = "2.0.0"
+    private static let appVersion = "2.0.2"
 
     @AppStorage("dm.debug.toolkit.themeMode")
     private var themeMode = "system"
