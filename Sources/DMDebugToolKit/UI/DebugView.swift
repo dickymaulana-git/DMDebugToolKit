@@ -13,7 +13,7 @@ private enum DebugMenuColors {
 
 struct DebugView: View {
 
-    private static let appVersion = "2.0.2"
+    private static let appVersion = "3.0.0"
 
     @AppStorage("dm.debug.toolkit.themeMode")
     private var themeMode = "system"
@@ -21,7 +21,7 @@ struct DebugView: View {
     @State private var selectedTitle = ""
     @State private var selectedDestination: AnyView?
     @State private var swipeBackOffset: CGFloat = 0
-    
+
     private var selectedColorScheme: ColorScheme? {
         switch themeMode {
         case "light":
@@ -49,7 +49,7 @@ struct DebugView: View {
     var body: some View {
         NavigationView {
             ZStack {
-                Color(uiColor: .systemBackground)
+                Color(uiColor: .systemGroupedBackground)
                     .ignoresSafeArea()
 
                 // Keep the menu behind the active screen so it is revealed
@@ -60,6 +60,7 @@ struct DebugView: View {
                 if let destination = selectedDestination {
                     destination
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Color(uiColor: .systemBackground))
                         .offset(x: swipeBackOffset)
                         .background {
                             DebugViewInteractiveSwipeBackGesture(
@@ -117,21 +118,21 @@ struct DebugView: View {
             headerView
 
             ScrollView(showsIndicators: false) {
-                VStack(
-                    alignment: .leading,
-                    spacing: 28
-                ) {
+                VStack(alignment: .leading, spacing: 24) {
+
                     // MARK: - Network
 
-                    section(title: "Network") {
+                    menuSection(title: "Network") {
                         menuRow(
                             title: "Network Inspector",
                             subtitle: "HTTP request and response logs",
                             icon: "arrow.left.arrow.right",
                             color: DebugMenuColors.network
                         ) {
-                            AnyView(NetworkInspectorView(onBack: { goBackToMenu()}))
+                            AnyView(NetworkInspectorView(onBack: { goBackToMenu() }))
                         }
+
+                        menuDivider
 
                         menuRow(
                             title: "Network Conditions",
@@ -145,7 +146,7 @@ struct DebugView: View {
 
                     // MARK: - Performance
 
-                    section(title: "Performance") {
+                    menuSection(title: "Performance") {
                         menuRow(
                             title: "Performance Monitor",
                             subtitle: "FPS, CPU and memory usage",
@@ -155,19 +156,21 @@ struct DebugView: View {
                             AnyView(PerformanceMonitorView(onBack: { goBackToMenu() }))
                         }
 
+                        menuDivider
+
                         menuRow(
                             title: "Memory Monitor",
                             subtitle: "Memory usage and history",
                             icon: "memorychip",
                             color: DebugMenuColors.memory
                         ) {
-                            AnyView(MemoryMonitorView(onBack: { goBackToMenu()}))
+                            AnyView(MemoryMonitorView(onBack: { goBackToMenu() }))
                         }
                     }
 
                     // MARK: - Caching
 
-                    section(title: "Caching") {
+                    menuSection(title: "Caching") {
                         menuRow(
                             title: "Cache Manager",
                             subtitle: "Inspect and clear application cache",
@@ -180,7 +183,7 @@ struct DebugView: View {
 
                     // MARK: - Debug
 
-                    section(title: "Debug") {
+                    menuSection(title: "Debug") {
                         menuRow(
                             title: "Logs",
                             subtitle: "Application debug logs",
@@ -189,6 +192,8 @@ struct DebugView: View {
                         ) {
                             AnyView(DebugLogView(onBack: { goBackToMenu() }))
                         }
+
+                        menuDivider
 
                         menuRow(
                             title: "Device Info",
@@ -202,7 +207,7 @@ struct DebugView: View {
 
                     // MARK: - Settings
 
-                    section(title: "Settings") {
+                    menuSection(title: "Settings") {
                         menuRow(
                             title: "Appearance",
                             subtitle: "System, light and dark theme",
@@ -213,43 +218,42 @@ struct DebugView: View {
                         }
                     }
                 }
-                .padding(.vertical, 24)
                 .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 32)
             }
         }
-        .background(Color(uiColor: .systemBackground))
     }
 
     // MARK: - Header
 
     private var headerView: some View {
         HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("DM Debug Toolkit")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("iOS Debug Toolkit")
                     .font(.system(size: 21, weight: .bold))
                     .foregroundStyle(.primary)
 
-                Text("Developer debugging tools")
-                    .font(.system(size: 12))
+                Text("by DM")
+                    .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
 
             Spacer(minLength: 8)
 
             Text("v\(Self.appVersion)")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 10)
-                .padding(.vertical, 6)
+                .padding(.vertical, 5)
                 .background(
                     Capsule()
-                        .fill(Color(uiColor: .secondarySystemBackground))
+                        .fill(Color(uiColor: .secondarySystemGroupedBackground))
                 )
         }
         .padding(.horizontal, 20)
-        .padding(.top, 20)
-        .padding(.bottom, 8)
-        .background(Color(uiColor: .systemBackground))
+        .padding(.top, 12)
+        .padding(.bottom, 16)
     }
 
     // MARK: - Back Navigation
@@ -291,26 +295,34 @@ struct DebugView: View {
 
     // MARK: - Section
 
-    private func section<Content: View>(
+    private func menuSection<Content: View>(
         title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(
-            alignment: .leading,
-            spacing: 10
-        ) {
-            Text(title)
-                .font(DebugUIStyle.sectionTitle)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title.uppercased())
+                .font(.system(size: 11, weight: .semibold))
+                .tracking(0.6)
                 .foregroundStyle(.secondary)
-                .padding(.leading, 2)
+                .padding(.leading, 4)
 
-            VStack(spacing: 4) {
+            VStack(spacing: 0) {
                 content()
             }
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Color(uiColor: .secondarySystemGroupedBackground))
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 
-    // MARK: - Tap Gesture Row
+    private var menuDivider: some View {
+        Divider()
+            .padding(.leading, 58)
+    }
+
+    // MARK: - Menu Row
 
     private func menuRow(
         title: String,
@@ -319,67 +331,70 @@ struct DebugView: View {
         color: Color,
         destination: @escaping () -> AnyView?
     ) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(
-                    .system(
-                        size: 14,
-                        weight: .semibold
+        Button {
+            openDestination(title: title, destination: destination)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(color)
+                    .frame(width: 34, height: 34)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(color.opacity(0.14))
                     )
-                )
-                .foregroundStyle(color)
-                .frame(width: 44, height: 44)
-                .background(
-                    Circle()
-                        .fill(color.opacity(0.12))
-                )
 
-            VStack(
-                alignment: .leading,
-                spacing: 4
-            ) {
-                Text(title)
-                    .font(DebugUIStyle.bodyMedium)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(DebugUIStyle.bodyMedium)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
 
-                Text(subtitle)
-                    .font(DebugUIStyle.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .fixedSize(
-                        horizontal: false,
-                        vertical: true
-                    )
+                    Text(subtitle)
+                        .font(DebugUIStyle.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 4)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.tertiary)
             }
-
-            Spacer(minLength: 4)
-
-            Image(systemName: "chevron.right")
-                .font(
-                    .system(
-                        size: 14,
-                        weight: .semibold
-                    )
-                )
-                .foregroundStyle(.tertiary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
         }
-        .padding(8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 20)
-                .fill(Color(uiColor: .secondarySystemBackground))
-        )
-        .contentShape(RoundedRectangle(cornerRadius: 20))
-        .onTapGesture {
-            guard let destination = destination() else { return }
+        .buttonStyle(MenuRowButtonStyle())
+    }
 
-            swipeBackOffset = 0
-            selectedTitle = title
-            withAnimation(.easeInOut(duration: 0.2)) {
-                selectedDestination = destination
-            }
+    private func openDestination(
+        title: String,
+        destination: @escaping () -> AnyView?
+    ) {
+        guard let destination = destination() else { return }
+
+        swipeBackOffset = 0
+        selectedTitle = title
+        withAnimation(.easeInOut(duration: 0.2)) {
+            selectedDestination = destination
         }
+    }
+}
+
+// MARK: - Row Button Style
+
+private struct MenuRowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                Color.primary
+                    .opacity(configuration.isPressed ? 0.06 : 0)
+            )
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
@@ -548,31 +563,55 @@ struct DebugThemeSettingsView: View {
             .padding()
             .background(Color(uiColor: .systemBackground))
 
-            Form {
-                Section {
-                    themeOption(
-                        title: "System",
-                        subtitle: "Follow the app's system appearance",
-                        value: "system",
-                        icon: "iphone"
-                    )
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("THEME")
+                        .font(.system(size: 11, weight: .semibold))
+                        .tracking(0.6)
+                        .foregroundStyle(.secondary)
+                        .padding(.leading, 4)
 
-                    themeOption(
-                        title: "Light",
-                        subtitle: "Always use light appearance",
-                        value: "light",
-                        icon: "sun.max"
-                    )
+                    VStack(spacing: 0) {
+                        themeOption(
+                            title: "System",
+                            subtitle: "Follow the app's system appearance",
+                            value: "system",
+                            icon: "iphone"
+                        )
 
-                    themeOption(
-                        title: "Dark",
-                        subtitle: "Always use dark appearance",
-                        value: "dark",
-                        icon: "moon"
+                        Divider()
+                            .padding(.leading, 58)
+
+                        themeOption(
+                            title: "Light",
+                            subtitle: "Always use light appearance",
+                            value: "light",
+                            icon: "sun.max"
+                        )
+
+                        Divider()
+                            .padding(.leading, 58)
+
+                        themeOption(
+                            title: "Dark",
+                            subtitle: "Always use dark appearance",
+                            value: "dark",
+                            icon: "moon"
+                        )
+                    }
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(Color(uiColor: .secondarySystemGroupedBackground))
                     )
-                } footer: {
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+
                     Text("This preference is saved for future sessions.")
+                        .font(DebugUIStyle.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 4)
+                        .padding(.top, 4)
                 }
+                .padding(16)
             }
         }
         .background(Color(uiColor: .systemGroupedBackground))
@@ -595,31 +634,7 @@ struct DebugThemeSettingsView: View {
         value: String,
         icon: String
     ) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 18))
-                .frame(width: 28)
-                .foregroundStyle(.secondary)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(.primary)
-
-                Text(subtitle)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-
-            if themeMode == value {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.tint)
-            }
-        }
-        .contentShape(Rectangle())
-        .onTapGesture {
+        Button {
             themeMode = value
 
             NotificationCenter.default.post(
@@ -628,7 +643,40 @@ struct DebugThemeSettingsView: View {
                 ),
                 object: nil
             )
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(DebugUIStyle.accent)
+                    .frame(width: 34, height: 34)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(DebugUIStyle.accent.opacity(0.12))
+                    )
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(DebugUIStyle.bodyMedium)
+                        .foregroundStyle(.primary)
+
+                    Text(subtitle)
+                        .font(DebugUIStyle.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer()
+
+                if themeMode == value {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 18))
+                        .foregroundStyle(DebugUIStyle.accent)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(MenuRowButtonStyle())
     }
 }
 

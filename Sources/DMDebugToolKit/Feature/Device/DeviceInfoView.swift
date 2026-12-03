@@ -15,8 +15,23 @@ struct DeviceInfoView: View {
                     color: DebugUIStyle.accent,
                     rows: [
                         ("Model", info.model),
+                        ("Model ID", info.modelIdentifier),
                         ("System", info.systemName),
-                        ("System Version", info.systemVersion)
+                        ("System Version", info.systemVersion),
+                        ("Vendor ID", info.identifierForVendor)
+                    ]
+                )
+
+                infoSection(
+                    title: "Hardware",
+                    icon: "cpu",
+                    color: DebugUIStyle.critical,
+                    rows: [
+                        ("Physical Memory", info.physicalMemory),
+                        ("Processors", info.processorCount),
+                        ("Battery", info.batteryLevel),
+                        ("Free Disk", info.freeDiskSpace),
+                        ("Low Power Mode", info.lowPowerMode)
                     ]
                 )
 
@@ -36,6 +51,7 @@ struct DeviceInfoView: View {
                     color: DebugUIStyle.success,
                     rows: [
                         ("Locale", info.locale),
+                        ("Preferred Languages", info.preferredLanguages),
                         ("Time Zone", info.timezone)
                     ]
                 )

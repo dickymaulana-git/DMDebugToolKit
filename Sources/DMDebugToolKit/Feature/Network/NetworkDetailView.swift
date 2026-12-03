@@ -1,23 +1,90 @@
-
 import SwiftUI
 import UIKit
+
+// MARK: - Tab
+
+enum DetailTab: String, CaseIterable, Identifiable {
+    case info = "Info"
+    case request = "Request"
+    case response = "Response"
+
+    var id: String { rawValue }
+}
+
+// MARK: - Expandable Text
+
+struct ExpandableText: View {
+
+    let text: String
+    var limit: Int = 160
+    var isMonospaced: Bool = false
+
+    @State private var isExpanded = false
+
+    var body: some View {
+        let isLong = text.count > limit
+
+        VStack(alignment: .leading, spacing: 4) {
+            Text(isExpanded || !isLong ? text : String(text.prefix(limit)) + "…")
+                .font(
+                    isMonospaced
+                        ? .system(size: 12, design: .monospaced)
+                        : .system(size: 12, weight: .medium)
+                )
+                .foregroundColor(.primary)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if isLong {
+                Button(isExpanded ? "Sembunyikan" : "Tampilkan semua (\(text.count) karakter)") {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        isExpanded.toggle()
+                    }
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(DebugUIStyle.info)
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+// MARK: - JSON Palette
+
+enum JSONPalette {
+    static let key = adaptive(light: (0.04, 0.27, 0.60), dark: (0.62, 0.79, 1.00))
+    static let string = adaptive(light: (0.07, 0.42, 0.20), dark: (0.66, 0.90, 0.72))
+    static let number = adaptive(light: (0.60, 0.33, 0.00), dark: (1.00, 0.80, 0.50))
+    static let literal = adaptive(light: (0.40, 0.20, 0.60), dark: (0.84, 0.72, 1.00))
+    static let punctuation = Color.secondary
+
+    private static func adaptive(
+        light: (Double, Double, Double),
+        dark: (Double, Double, Double)
+    ) -> Color {
+        Color(uiColor: UIColor { trait in
+            let c = trait.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
+        })
+    }
+}
+
+// MARK: - Network Detail View
 
 struct NetworkDetailView: View {
 
     let log: NetworkLog
+
     @State private var showCopyToast = false
-    @State private var copyToastMessage = "Berhasil disalin"
-    
+    @State private var copyToastMessage = "Berhasil dicopy"
+    @State private var copiedItem: String?
+    @State private var isActionMenuPresented = false
+    @State private var selectedTab: DetailTab = .info
+    @State private var headerSearch = ""
+
     @Environment(\.presentationMode)
     private var presentationMode
-
-    @State private var copiedItem: String?
-    @State private var expandedSections: Set<String> = [
-        "INFO",
-        "REQUEST",
-        "RESPONSE"
-    ]
-    @State private var isActionMenuPresented = false
 
     // MARK: - Body
 
@@ -25,120 +92,13 @@ struct NetworkDetailView: View {
         ZStack(alignment: .topTrailing) {
             VStack(spacing: 0) {
                 navigationHeader
+                tabBar
 
                 ScrollView(showsIndicators: false) {
-                    VStack(
-                        alignment: .leading,
-                        spacing: 16
-                    ) {
-                        // MARK: - INFO
-
-                        sectionContainer(
-                            title: "INFO",
-                            color: DebugUIStyle.accent
-                        ) {
-                            VStack(spacing: 6) {
-                                infoRow(
-                                    title: "BASE URL",
-                                    value: baseURL,
-                                    copyID: "info-base-url"
-                                )
-                                
-                                infoRow(
-                                    title: "ENDPOINT",
-                                    value: endpoint,
-                                    copyID: "info-endpoint"
-                                )
-
-                                infoRow(
-                                    title: "Method",
-                                    value: log.method,
-                                    copyID: "info-method"
-                                )
-
-                                infoRow(
-                                    title: "Status",
-                                    value: "\(log.statusCode ?? 0)",
-                                    copyID: "info-status"
-                                )
-
-                                infoRow(
-                                    title: "Time interval",
-                                    value: String(
-                                        format: "%.8f s (%.0f ms)",
-                                        log.duration,
-                                        log.duration * 1000
-                                    ),
-                                    copyID: "info-duration"
-                                )
-                            }
-                        }
-
-                        // MARK: - REQUEST
-
-                        sectionContainer(
-                            title: "REQUEST",
-                            color: DebugUIStyle.info
-                        ) {
-                            subsectionTitle(
-                                "Headers",
-                                color: DebugUIStyle.info
-                            )
-
-                            headersView(
-                                log.requestHeaders,
-                                color: DebugUIStyle.info,
-                                prefix: "request-header"
-                            )
-
-                            if let requestBody = log.requestBody {
-                                subsectionTitle(
-                                    "Body",
-                                    color: DebugUIStyle.info
-                                )
-
-                                bodyView(
-                                    requestBody,
-                                    color: DebugUIStyle.info,
-                                    copyID: "request-body"
-                                )
-                            }
-                        }
-
-                        // MARK: - RESPONSE
-
-                        sectionContainer(
-                            title: "RESPONSE",
-                            color: DebugUIStyle.success
-                        ) {
-                            subsectionTitle(
-                                "Headers",
-                                color: DebugUIStyle.success
-                            )
-
-                            headersView(
-                                log.responseHeaders,
-                                color: DebugUIStyle.success,
-                                prefix: "response-header"
-                            )
-
-                            if let responseBody = log.responseBody {
-                                subsectionTitle(
-                                    "Body",
-                                    color: DebugUIStyle.success
-                                )
-
-                                bodyView(
-                                    responseBody,
-                                    color: DebugUIStyle.success,
-                                    copyID: "response-body"
-                                )
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 4)
-                    .padding(.top, 16)
-                    .padding(.bottom, 20)
+                    tabContent
+                        .padding(.horizontal, 12)
+                        .padding(.top, 8)
+                        .padding(.bottom, 20)
                 }
             }
             .background(Color(uiColor: .systemGroupedBackground))
@@ -170,6 +130,7 @@ struct NetworkDetailView: View {
                     )
                     .zIndex(2)
             }
+
             if showCopyToast {
                 VStack {
                     Spacer()
@@ -206,7 +167,7 @@ struct NetworkDetailView: View {
         )
     }
 
-    private func showCopySuccess(_ message: String = "Berhasil disalin") {
+    private func showCopySuccess(_ message: String = "Berhasil dicopy") {
         copyToastMessage = message
 
         withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
@@ -219,7 +180,185 @@ struct NetworkDetailView: View {
             }
         }
     }
-    
+
+    // MARK: - Tab Bar
+
+    private var tabBar: some View {
+        HStack(spacing: 4) {
+            ForEach(DetailTab.allCases) { tab in
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        selectedTab = tab
+                    }
+                    headerSearch = ""
+                } label: {
+                    Text(tab.rawValue)
+                        .font(
+                            .system(
+                                size: 14,
+                                weight: selectedTab == tab ? .semibold : .regular
+                            )
+                        )
+                        .foregroundColor(
+                            selectedTab == tab ? DebugUIStyle.success : .secondary
+                        )
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(
+                            RoundedRectangle(
+                                cornerRadius: 8,
+                                style: .continuous
+                            )
+                            .fill(
+                                selectedTab == tab
+                                    ? Color(uiColor: .systemBackground)
+                                    : .clear
+                            )
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .background(
+            RoundedRectangle(
+                cornerRadius: 10,
+                style: .continuous
+            )
+            .fill(Color(uiColor: .tertiarySystemFill))
+        )
+        .padding(.horizontal, 14)
+        .padding(.bottom, 8)
+    }
+
+    // MARK: - Tab Content
+
+    @ViewBuilder
+    private var tabContent: some View {
+        switch selectedTab {
+        case .info:
+            infoTab
+        case .request:
+            requestTab
+        case .response:
+            responseTab
+        }
+    }
+
+    private var infoTab: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            VStack(spacing: 0) {
+                infoRow(
+                    title: "BASE URL",
+                    value: baseURL,
+                    copyID: "info-base-url"
+                )
+
+                Divider()
+
+                infoRow(
+                    title: "ENDPOINT",
+                    value: endpoint,
+                    copyID: "info-endpoint"
+                )
+
+                Divider()
+
+                infoRow(
+                    title: "Method",
+                    value: log.method,
+                    copyID: "info-method"
+                )
+
+                Divider()
+
+                infoRow(
+                    title: "Status",
+                    value: "\(log.statusCode ?? 0)",
+                    copyID: "info-status"
+                )
+
+                Divider()
+
+                infoRow(
+                    title: "Time interval",
+                    value: String(
+                        format: "%.8f s (%.0f ms)",
+                        log.duration,
+                        log.duration * 1000
+                    ),
+                    copyID: "info-duration"
+                )
+            }
+            .background(
+                RoundedRectangle(
+                    cornerRadius: 12,
+                    style: .continuous
+                )
+                .fill(DebugUIStyle.cardBackground)
+            )
+
+            Text("Hold to copy")
+                .font(.system(size: 11))
+                .foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, alignment: .center)
+        }
+    }
+
+    private var requestTab: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            subsectionTitle(
+                "Headers",
+                color: DebugUIStyle.info
+            )
+
+            headersView(
+                log.requestHeaders,
+                color: DebugUIStyle.info,
+                prefix: "request-header"
+            )
+
+            if let requestBody = log.requestBody {
+                subsectionTitle(
+                    "Body",
+                    color: DebugUIStyle.info
+                )
+
+                jsonBodyView(
+                    requestBody,
+                    copyID: "request-body"
+                )
+            }
+        }
+    }
+
+    private var responseTab: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            subsectionTitle(
+                "Headers",
+                color: DebugUIStyle.success
+            )
+
+            headersView(
+                log.responseHeaders,
+                color: DebugUIStyle.success,
+                prefix: "response-header"
+            )
+
+            if let responseBody = log.responseBody {
+                subsectionTitle(
+                    "Body",
+                    color: DebugUIStyle.success
+                )
+
+                jsonBodyView(
+                    responseBody,
+                    copyID: "response-body"
+                )
+            }
+        }
+    }
+
     // MARK: - URL Components
 
     private var baseURL: String {
@@ -244,7 +383,7 @@ struct NetworkDetailView: View {
 
         return path + query
     }
-    
+
     // MARK: - Navigation Header
 
     private var navigationHeader: some View {
@@ -333,7 +472,7 @@ struct NetworkDetailView: View {
                 tint: DebugUIStyle.success
             ) {
                 copyAll()
-                showCopySuccess("Semua detail berhasil disalin")
+                showCopySuccess("Semua detail berhasil copy")
             }
 
             actionMenuDivider
@@ -345,7 +484,7 @@ struct NetworkDetailView: View {
                 tint: DebugUIStyle.info
             ) {
                 copyAsCurl()
-                showCopySuccess("cURL berhasil disalin")
+                showCopySuccess("cURL berhasil copy")
             }
 
             actionMenuDivider
@@ -357,7 +496,7 @@ struct NetworkDetailView: View {
                 tint: DebugUIStyle.warning
             ) {
                 shareJSON()
-                showCopySuccess("JSON berhasil disalin")
+                showCopySuccess("JSON berhasil copy")
             }
         }
         .padding(6)
@@ -452,106 +591,6 @@ struct NetworkDetailView: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: - Section Container
-
-    private func sectionContainer<Content: View>(
-        title: String,
-        color: Color,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        let isExpanded = expandedSections.contains(title)
-
-        return VStack(spacing: 0) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.22)) {
-                    if isExpanded {
-                        expandedSections.remove(title)
-                    } else {
-                        expandedSections.insert(title)
-                    }
-                }
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: sectionIcon(for: title))
-                        .font(.system(size: 19))
-                        .foregroundColor(color)
-
-                    Text(title)
-                        .font(
-                            .system(
-                                size: 15,
-                                weight: .bold
-                            )
-                        )
-                        .foregroundColor(color)
-
-                    Spacer()
-
-                    Image(systemName: "chevron.down")
-                        .font(
-                            .system(
-                                size: 12,
-                                weight: .semibold
-                            )
-                        )
-                        .foregroundColor(color)
-                        .rotationEffect(
-                            .degrees(isExpanded ? 0 : -90)
-                        )
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 13)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .background(color.opacity(0.08))
-
-            if isExpanded {
-                VStack(
-                    alignment: .leading,
-                    spacing: 10
-                ) {
-                    content()
-                }
-                .padding(.horizontal, 10)
-                .padding(.top, 10)
-                .padding(.bottom, 4)
-                .frame(
-                    maxWidth: .infinity,
-                    alignment: .leading
-                )
-                .transition(.opacity)
-            }
-        }
-        .background(
-            Color(uiColor: .secondarySystemGroupedBackground)
-        )
-        .clipShape(
-            RoundedRectangle(
-                cornerRadius: 16,
-                style: .continuous
-            )
-        )
-        .overlay {
-            RoundedRectangle(
-                cornerRadius: 16,
-                style: .continuous
-            )
-            .stroke(color.opacity(0.18), lineWidth: 1)
-        }
-    }
-
-    private func sectionIcon(for title: String) -> String {
-        switch title {
-        case "INFO":
-            return "info.circle.fill"
-        case "REQUEST":
-            return "arrow.up.right.circle.fill"
-        default:
-            return "arrow.down.left.circle.fill"
-        }
-    }
-
     // MARK: - Subsection
 
     private func subsectionTitle(
@@ -594,97 +633,37 @@ struct NetworkDetailView: View {
         copyID: String
     ) -> some View {
         let displayValue = value.isEmpty ? "-" : value
+        let statusCode = title == "Status" ? Int(value) : nil
 
-        return HStack(alignment: .center, spacing: 12) {
-            VStack(
-                alignment: .leading,
-                spacing: 7
-            ) {
-                Text(title.uppercased())
-                    .font(
-                        .system(
-                            size: 11,
-                            weight: .semibold
-                        )
-                    )
-                    .foregroundColor(.secondary)
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(title.uppercased())
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(.secondary)
 
-                if title == "Status",
-                   let statusCode = Int(value) {
-                    Text(displayValue)
-                        .font(
-                            .system(
-                                size: 13,
-                                weight: .bold
-                            )
-                        )
-                        .foregroundColor(
-                            DebugUIStyle.statusColor(statusCode)
-                        )
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(
-                            DebugUIStyle.statusColor(statusCode)
-                                .opacity(0.12)
-                        )
-                        .clipShape(Capsule())
-                } else {
-                    Text(displayValue)
-                        .font(
-                            .system(
-                                size: 12,
-                                weight: .medium
-                            )
-                        )
-                        .foregroundColor(.primary)
-                        .textSelection(.enabled)
-                        .frame(
-                            maxWidth: .infinity,
-                            alignment: .leading
-                        )
-                        .fixedSize(
-                            horizontal: false,
-                            vertical: true
-                        )
-                }
+            if let statusCode {
+                Text(displayValue)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(DebugUIStyle.statusColor(statusCode))
+            } else {
+                ExpandableText(
+                    text: displayValue,
+                    isMonospaced: true
+                )
             }
-            .frame(
-                maxWidth: .infinity,
-                alignment: .leading
-            )
-
-            copyButton(
-                value: displayValue,
-                id: copyID
-            )
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.vertical, 9)
         .frame(
             maxWidth: .infinity,
             alignment: .leading
         )
-        .background(
-            RoundedRectangle(
-                cornerRadius: 12,
-                style: .continuous
-            )
-            .fill(
-                DebugUIStyle.rowBackground(
-                    index: infoRowIndex(title)
-                )
-            )
-        )
-    }
-
-    private func infoRowIndex(_ title: String) -> Int {
-        switch title.uppercased() {
-        case "URL", "BASE URL", "METHOD":
-            return 0
-        case "ENDPOINT", "STATUS":
-            return 1
-        default:
-            return 2
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button {
+                copy(value: displayValue, id: copyID)
+            } label: {
+                Label("Copy", systemImage: "doc.on.doc")
+            }
         }
     }
 
@@ -695,44 +674,87 @@ struct NetworkDetailView: View {
         color: Color,
         prefix: String
     ) -> some View {
-        let keys = headers.keys.sorted()
+        let keys = headers.keys.sorted().filter { key in
+            headerSearch.isEmpty
+                || key.localizedCaseInsensitiveContains(headerSearch)
+                || (headers[key] ?? "").localizedCaseInsensitiveContains(headerSearch)
+        }
 
-        return VStack(spacing: 6) {
-            if keys.isEmpty {
-                HStack {
-                    Text("No headers")
+        return VStack(alignment: .leading, spacing: 8) {
+            searchField
+
+            VStack(spacing: 0) {
+                if keys.isEmpty {
+                    Text(headers.isEmpty ? "No headers" : "Tidak ada header yang cocok")
                         .font(DebugUIStyle.body)
                         .foregroundColor(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                } else {
+                    ForEach(
+                        keys.indices,
+                        id: \.self
+                    ) { index in
+                        let key = keys[index]
 
-                    Spacer()
-                }
-                .padding(12)
-                .frame(
-                    maxWidth: .infinity,
-                    alignment: .leading
-                )
-                .background(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(DebugUIStyle.cardBackground)
-                )
-            } else {
-                ForEach(
-                    keys.indices,
-                    id: \.self
-                ) { index in
-                    let key = keys[index]
-                    let value = headers[key] ?? ""
+                        headerRow(
+                            title: key,
+                            value: headers[key] ?? "",
+                            copyID: "\(prefix)-\(key)"
+                        )
 
-                    headerRow(
-                        title: key,
-                        value: value,
-                        color: color,
-                        copyID: "\(prefix)-\(key)",
-                        index: index
-                    )
+                        if index < keys.count - 1 {
+                            Divider()
+                                .padding(.leading, 14)
+                        }
+                    }
                 }
             }
+            .background(
+                RoundedRectangle(
+                    cornerRadius: 12,
+                    style: .continuous
+                )
+                .fill(DebugUIStyle.cardBackground)
+            )
+
+            Text("Hold to copy")
+                .font(.system(size: 11))
+                .foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, alignment: .center)
         }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 14))
+                .foregroundColor(.secondary)
+
+            TextField("Search..", text: $headerSearch)
+                .font(.system(size: 14))
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+
+            if !headerSearch.isEmpty {
+                Button {
+                    headerSearch = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundColor(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(
+                cornerRadius: 10,
+                style: .continuous
+            )
+            .fill(DebugUIStyle.cardBackground)
+        )
     }
 
     // MARK: - Header Row
@@ -740,72 +762,41 @@ struct NetworkDetailView: View {
     private func headerRow(
         title: String,
         value: String,
-        color: Color,
-        copyID: String,
-        index: Int
+        copyID: String
     ) -> some View {
         let displayValue = value.isEmpty ? "-" : value
 
-        return HStack(alignment: .center, spacing: 12) {
-            VStack(
-                alignment: .leading,
-                spacing: 7
-            ) {
-                Text(title)
-                    .font(
-                        .system(
-                            size: 12,
-                            weight: .semibold
-                        )
-                    )
-                    .foregroundColor(.secondary)
-                    .textSelection(.enabled)
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(.secondary)
+                .textSelection(.enabled)
 
-                Text(displayValue)
-                    .font(.system(size: 13))
-                    .foregroundColor(.primary)
-                    .textSelection(.enabled)
-                    .frame(
-                        maxWidth: .infinity,
-                        alignment: .leading
-                    )
-                    .fixedSize(
-                        horizontal: false,
-                        vertical: true
-                    )
-            }
-            .frame(
-                maxWidth: .infinity,
-                alignment: .leading
-            )
-
-            copyButton(
-                value: displayValue,
-                id: copyID
+            ExpandableText(
+                text: displayValue,
+                isMonospaced: true
             )
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.vertical, 9)
         .frame(
             maxWidth: .infinity,
             alignment: .leading
         )
-        .background(
-            RoundedRectangle(
-                cornerRadius: 12,
-                style: .continuous
-            )
-            .fill(
-                DebugUIStyle.rowBackground(index: index)
-            )
-        )
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button {
+                copy(value: displayValue, id: copyID)
+            } label: {
+                Label("Copy", systemImage: "doc.on.doc")
+            }
+        }
     }
 
-    // MARK: - Body
+    // MARK: - JSON Body
 
-    private func bodyView(
+    private func jsonBodyView(
         _ value: String,
-        color: Color,
         copyID: String
     ) -> some View {
         VStack(
@@ -813,10 +804,6 @@ struct NetworkDetailView: View {
             spacing: 0
         ) {
             HStack {
-                Text("Body")
-                    .font(DebugUIStyle.caption)
-                    .foregroundColor(.secondary)
-
                 Spacer()
 
                 copyButton(
@@ -827,25 +814,19 @@ struct NetworkDetailView: View {
             .padding(.horizontal, 12)
             .padding(.top, 10)
 
-            Text(formattedBody(value))
-                .font(
-                    .system(
-                        size: 12,
-                        design: .monospaced
+            // Baris tidak di-wrap, jadi bisa di-scroll horizontal
+            ScrollView(.horizontal, showsIndicators: true) {
+                Text(highlightJSON(value))
+                    .font(
+                        .system(
+                            size: 12,
+                            design: .monospaced
+                        )
                     )
-                )
-                .foregroundColor(.primary)
-                .textSelection(.enabled)
-                .frame(
-                    maxWidth: .infinity,
-                    alignment: .leading
-                )
-                .multilineTextAlignment(.leading)
-                .fixedSize(
-                    horizontal: false,
-                    vertical: true
-                )
-                .padding(12)
+                    .fixedSize(horizontal: true, vertical: true)
+                    .textSelection(.enabled)
+                    .padding(12)
+            }
         }
         .frame(
             maxWidth: .infinity,
@@ -857,6 +838,62 @@ struct NetworkDetailView: View {
             )
             .fill(DebugUIStyle.cardBackground)
         )
+    }
+
+    /// Mewarnai key, string, number, dan boolean/null pada JSON yang sudah dirapikan.
+    private func highlightJSON(_ source: String) -> AttributedString {
+        let chars = Array(formattedBody(source))
+        var result = AttributedString()
+
+        func append(_ text: String, _ color: Color) {
+            var part = AttributedString(text)
+            part.foregroundColor = color
+            result += part
+        }
+
+        var i = 0
+        while i < chars.count {
+            let c = chars[i]
+
+            if c == "\"" {
+                // String, atau key kalau diikuti ":"
+                var j = i + 1
+                while j < chars.count, !(chars[j] == "\"" && chars[j - 1] != "\\") {
+                    j += 1
+                }
+                let end = min(j + 1, chars.count)
+
+                var k = end
+                while k < chars.count, chars[k] == " " {
+                    k += 1
+                }
+                let isKey = k < chars.count && chars[k] == ":"
+
+                append(String(chars[i..<end]), isKey ? JSONPalette.key : JSONPalette.string)
+                i = end
+            } else if c.isNumber || c == "-" {
+                var j = i + 1
+                while j < chars.count, chars[j].isNumber || ".eE+-".contains(chars[j]) {
+                    j += 1
+                }
+                append(String(chars[i..<j]), JSONPalette.number)
+                i = j
+            } else if c.isLetter {
+                var j = i
+                while j < chars.count, chars[j].isLetter {
+                    j += 1
+                }
+                let word = String(chars[i..<j])
+                let isLiteral = ["true", "false", "null"].contains(word)
+                append(word, isLiteral ? JSONPalette.literal : .primary)
+                i = j
+            } else {
+                append(String(c), JSONPalette.punctuation)
+                i += 1
+            }
+        }
+
+        return result
     }
 
     private func formattedBody(_ value: String) -> String {

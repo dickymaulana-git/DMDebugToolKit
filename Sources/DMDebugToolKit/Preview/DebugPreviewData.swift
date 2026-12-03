@@ -574,12 +574,20 @@ enum DebugPreviewData {
 
     static let deviceInfo = DeviceInfo(
         model: "iPhone",
+        modelIdentifier: "iPhone16,1",
         systemName: "iOS",
         systemVersion: "18.6.2",
+        identifierForVendor: "PREVIEW-0000-0000-0000-000000000000",
         screenSize: "393 × 852",
         screenScale: "3.0x",
         locale: "en_ID",
+        preferredLanguages: "id-ID, en-US",
         timezone: "Asia/Jakarta",
+        physicalMemory: "8 GB",
+        processorCount: "6 cores",
+        batteryLevel: "82%",
+        freeDiskSpace: "45.2 GB",
+        lowPowerMode: "Off",
         bundleIdentifier: "com.example.DebugToolkitDemo",
         appVersion: "1.0.0",
         appBuild: "42"

@@ -23,55 +23,65 @@ struct CacheManagerView: View {
 
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 20) {
-                    overviewCard
+                        overviewCard
 
-                    sectionTitle("Cache Details")
+                        sectionTitle("Cache Details")
 
-                    VStack(spacing: 8) {
-                        detailRow(
-                            title: "App Cache Files",
-                            subtitle: "Library/Caches directory",
-                            value: CacheManagerSnapshot.formattedBytes(
-                                snapshot.cachesDirectoryBytes
-                            ),
-                            icon: "folder",
-                            color: DebugUIStyle.info
+                        VStack(spacing: 8) {
+                            detailRow(
+                                title: "App Cache Files",
+                                subtitle: "Library/Caches directory",
+                                value: CacheManagerSnapshot.formattedBytes(
+                                    snapshot.cachesDirectoryBytes
+                                ),
+                                icon: "folder",
+                                color: DebugUIStyle.info
+                            )
+
+                            detailRow(
+                                title: "HTTP Memory Cache",
+                                subtitle: "URLCache in-memory responses",
+                                value: CacheManagerSnapshot.formattedBytes(
+                                    Int64(snapshot.urlCacheMemoryBytes)
+                                ),
+                                icon: "memorychip",
+                                color: DebugUIStyle.success
+                            )
+
+                            detailRow(
+                                title: "HTTP Disk Cache",
+                                subtitle: "URLCache disk responses",
+                                value: CacheManagerSnapshot.formattedBytes(
+                                    Int64(snapshot.urlCacheDiskBytes)
+                                ),
+                                icon: "internaldrive",
+                                color: DebugUIStyle.warning
+                            )
+                        }
+
+                        clearCacheButton
+
+                        Text(
+                            "Clear Cache removes URLCache responses and files stored in the app's Caches directory. It does not clear UserDefaults, Keychain, or your app database."
                         )
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 2)
 
-                        detailRow(
-                            title: "HTTP Memory Cache",
-                            subtitle: "URLCache in-memory responses",
-                            value: CacheManagerSnapshot.formattedBytes(
-                                Int64(snapshot.urlCacheMemoryBytes)
-                            ),
-                            icon: "memorychip",
-                            color: DebugUIStyle.success
-                        )
+                        clearAllStorageButton
 
-                        detailRow(
-                            title: "HTTP Disk Cache",
-                            subtitle: "URLCache disk responses",
-                            value: CacheManagerSnapshot.formattedBytes(
-                                Int64(snapshot.urlCacheDiskBytes)
-                            ),
-                            icon: "internaldrive",
-                            color: DebugUIStyle.warning
+                        Text(
+                            "Clear All App Storage removes caches, tmp files, UserDefaults, and Keychain items for this app. You will be logged out and settings will reset. Documents and the database are not touched."
                         )
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 2)
                     }
-
-                    clearCacheButton
-
-                    Text(
-                        "Clear Cache removes URLCache responses and files stored in the app's Caches directory. It does not clear UserDefaults, Keychain, or your app database."
-                    )
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 2)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 20)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 20)
-            }
                 .disabled(isClearing)
             }
 
@@ -126,6 +136,18 @@ struct CacheManagerView: View {
                     ),
                     primaryButton: .destructive(Text("Clear Cache")) {
                         clearCache()
+                    },
+                    secondaryButton: .cancel()
+                )
+
+            case .confirmClearAll:
+                return Alert(
+                    title: Text("Clear All App Storage?"),
+                    message: Text(
+                        "This removes all caches, UserDefaults, and Keychain items for this app. You will be logged out and settings will reset."
+                    ),
+                    primaryButton: .destructive(Text("Clear All")) {
+                        clearAllStorage()
                     },
                     secondaryButton: .cancel()
                 )
@@ -238,7 +260,6 @@ struct CacheManagerView: View {
             }
             .font(.system(size: 11))
             .foregroundStyle(.tertiary)
-
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -328,6 +349,32 @@ struct CacheManagerView: View {
         .opacity(isClearing || isRefreshing ? 0.6 : 1)
     }
 
+    // MARK: - Clear All App Storage
+
+    private var clearAllStorageButton: some View {
+        Button {
+            activeAlert = .confirmClearAll
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "trash.fill")
+                    .font(.system(size: 14, weight: .semibold))
+
+                Text("Clear All App Storage")
+                    .font(.system(size: 14, weight: .semibold))
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .background(
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(Color.purple)
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(isClearing || isRefreshing)
+        .opacity(isClearing || isRefreshing ? 0.6 : 1)
+    }
+
     // MARK: - Actions
 
     private func refreshStats(showFeedback: Bool = true) {
@@ -393,6 +440,33 @@ struct CacheManagerView: View {
                         "HTTP cache was cleared, but the Caches directory could not be fully inspected or cleared."
                     )
                 }
+            }
+        }
+    }
+
+    private func clearAllStorage() {
+        guard !isClearing else { return }
+        isClearing = true
+
+        DispatchQueue.global(qos: .utility).async {
+            let failures = DebugStorageReset.clearAllAppStorage()
+            let updatedSnapshot = CacheManagerSnapshot.load()
+
+            DispatchQueue.main.async {
+                snapshot = updatedSnapshot
+                lastUpdated = Date()
+                isClearing = false
+
+                NotificationCenter.default.post(
+                    name: .debugSessionDidClear,
+                    object: nil
+                )
+
+                activeAlert = .result(
+                    failures.isEmpty
+                        ? "All app storage cleared."
+                        : "Some items could not be removed: \(failures.joined(separator: ", "))"
+                )
             }
         }
     }
@@ -500,12 +574,15 @@ private enum CacheManagerStorage {
 
 private enum CacheManagerAlert: Identifiable {
     case confirmClear
+    case confirmClearAll
     case result(String)
 
     var id: String {
         switch self {
         case .confirmClear:
             return "confirmClear"
+        case .confirmClearAll:
+            return "confirmClearAll"
         case .result(let message):
             return "result-\(message)"
         }

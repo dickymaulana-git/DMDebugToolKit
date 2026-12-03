@@ -1,5 +1,26 @@
 import UIKit
 
+extension Notification.Name {
+    static let debugDeviceDidShake = Notification.Name("debugDeviceDidShake")
+}
+
+final class ShakeDetectingWindow: UIWindow {
+
+    override func motionEnded(
+        _ motion: UIEvent.EventSubtype,
+        with event: UIEvent?
+    ) {
+        super.motionEnded(motion, with: event)
+
+        guard motion == .motionShake else { return }
+
+        NotificationCenter.default.post(
+            name: .debugDeviceDidShake,
+            object: nil
+        )
+    }
+}
+
 final class DebugFloatingButton: UIButton {
 
     private let backgroundView = UIView()
@@ -25,6 +46,10 @@ final class DebugFloatingButton: UIButton {
             image: nil,
             environment: .dev
         )
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
     }
 
     private func setup(
@@ -152,6 +177,30 @@ final class DebugFloatingButton: UIButton {
 
         // Background berasal dari backgroundView.
         layer.cornerRadius = 26
+
+        // MARK: - Shake Toggle
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleDeviceShake),
+            name: .debugDeviceDidShake,
+            object: nil
+        )
+    }
+
+    @objc private func handleDeviceShake() {
+        let shouldHide = !isHidden
+
+        if !shouldHide {
+            isHidden = false
+            alpha = 0
+        }
+
+        UIView.animate(withDuration: 0.2) {
+            self.alpha = shouldHide ? 0 : 1
+        } completion: { _ in
+            self.isHidden = shouldHide
+        }
     }
 
     override var isHighlighted: Bool {

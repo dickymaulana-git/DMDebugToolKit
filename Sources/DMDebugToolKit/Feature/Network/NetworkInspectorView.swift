@@ -1,4 +1,3 @@
-
 import SwiftUI
 import UIKit
 
@@ -15,15 +14,15 @@ struct NetworkInspectorView: View {
     @State private var isDetailActive = false
     @State private var rowDragDistance: CGFloat = 0
     var onBack: () -> Void = {}
-    
+
     private let tapMovementThreshold: CGFloat = 10
-    
+
     private let timeFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateFormat = "HH:mm:ss"
         return formatter
     }()
-    
+
 
     private enum StatusFilter: String, CaseIterable, Identifiable {
         case all = "All"
@@ -100,12 +99,6 @@ struct NetworkInspectorView: View {
         }.count
     }
 
-    private var failedCount: Int {
-        logs.filter {
-            ($0.statusCode ?? 0) >= 400
-        }.count
-    }
-
     // MARK: - Body
 
     var body: some View {
@@ -118,7 +111,6 @@ struct NetworkInspectorView: View {
                 networkList
             }
             searchBar
-            overviewBar
         }
         .background(Color(uiColor: .systemGroupedBackground))
         .navigationBarHidden(true)
@@ -206,111 +198,86 @@ struct NetworkInspectorView: View {
     // MARK: - Search
 
     private var searchBar: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .font(
-                    .system(
-                        size: 16,
-                        weight: .medium
+        let isSearching = !searchText.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        ).isEmpty
+
+        return VStack(spacing: 8) {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass")
+                    .font(
+                        .system(
+                            size: 16,
+                            weight: .semibold
+                        )
                     )
+                    .foregroundColor(
+                        isSearching ? DebugUIStyle.accent : .secondary
+                    )
+
+                TextField(
+                    "Cari URL, method, atau status",
+                    text: $searchText
                 )
-                .foregroundColor(.secondary)
+                .font(.system(size: 14))
+                .autocorrectionDisabled(true)
+                .textInputAutocapitalization(.never)
+                .submitLabel(.search)
 
-            TextField(
-                "Search URL, method or status...",
-                text: $searchText
-            )
-            .font(.system(size: 14))
-            .autocorrectionDisabled(true)
-            .textInputAutocapitalization(.never)
+                if isSearching {
+                    Text("\(filteredLogs.count) hasil")
+                        .font(
+                            .system(
+                                size: 11,
+                                weight: .semibold
+                            )
+                        )
+                        .foregroundColor(DebugUIStyle.accent)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(
+                            DebugUIStyle.accent.opacity(0.12)
+                        )
+                        .clipShape(Capsule())
 
-            if !searchText.isEmpty {
-                Button {
-                    searchText = ""
-                } label: {
-                    Image(
-                        systemName: "xmark.circle.fill"
-                    )
-                    .foregroundColor(.secondary)
+                    Button {
+                        searchText = ""
+                    } label: {
+                        Image(
+                            systemName: "xmark.circle.fill"
+                        )
+                        .font(.system(size: 16))
+                        .foregroundColor(.secondary)
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
+            .padding(.horizontal, 14)
+            .frame(height: 44)
+            .background(
+                RoundedRectangle(
+                    cornerRadius: 14,
+                    style: .continuous
+                )
+                .fill(DebugUIStyle.cardBackground)
+            )
+            .overlay {
+                RoundedRectangle(
+                    cornerRadius: 14,
+                    style: .continuous
+                )
+                .stroke(
+                    isSearching
+                        ? DebugUIStyle.accent.opacity(0.35)
+                        : .clear,
+                    lineWidth: 1
+                )
+            }
+            .animation(.easeInOut(duration: 0.15), value: isSearching)
         }
-        .padding(.horizontal, 14)
-        .frame(height: 44)
-        .background(
-            Color(uiColor: .secondarySystemGroupedBackground)
-        )
-        .clipShape(
-            RoundedRectangle(cornerRadius: 14)
-        )
         .padding(.horizontal, 16)
         .padding(.top, 8)
-        .padding(.bottom, 4)
-        .background(
-            Color(uiColor: .systemBackground)
-        )
-    }
-
-    // MARK: - Overview
-
-    private var overviewBar: some View {
-        HStack(spacing: 7) {
-            Image(systemName: "arrow.left.arrow.right")
-                .font(
-                    .system(
-                        size: 14,
-                        weight: .semibold
-                    )
-                )
-                .foregroundColor(DebugUIStyle.accent)
-
-            Text("\(logs.count) Requests")
-                .font(
-                    .system(
-                        size: 14,
-                        weight: .semibold
-                    )
-                )
-                .foregroundColor(.primary)
-
-            Spacer()
-
-            if failedCount > 0 {
-                Image(
-                    systemName: "exclamationmark.circle.fill"
-                )
-                .font(.system(size: 12))
-
-                Text("\(failedCount) failed")
-                    .font(
-                        .system(
-                            size: 12,
-                            weight: .medium
-                        )
-                    )
-            } else {
-                Image(
-                    systemName: "checkmark.circle.fill"
-                )
-                .font(.system(size: 12))
-
-                Text("No failures")
-                    .font(
-                        .system(
-                            size: 12,
-                            weight: .medium
-                        )
-                    )
-            }
-        }
-        .foregroundColor(
-            failedCount > 0
-                ? DebugUIStyle.critical
-                : DebugUIStyle.success
-        )
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
+        .padding(.bottom, 8)
         .background(
             Color(uiColor: .systemBackground)
         )
@@ -402,12 +369,16 @@ struct NetworkInspectorView: View {
                             selectedLog = log
                             isDetailActive = true
                         }
+
+                    if index < filteredLogs.count - 1 {
+                        Divider()
+                            .padding(.leading, 16)
+                    }
                 }
             }
+            .background(DebugUIStyle.cardBackground)
         }
-        .background(
-            Color(uiColor: .systemGroupedBackground)
-        )
+        .background(.white)
         .background {
             NavigationLink(
                 isActive: $isDetailActive
@@ -452,10 +423,11 @@ struct NetworkInspectorView: View {
                         durationView(log.duration)
                     }
 
+                    // URL dalam monospace, maksimal 2 baris, sisanya dipotong di tengah
                     Text(log.url)
-                        .font(.system(size: 12))
+                        .font(.system(size: 12, design: .monospaced))
                         .foregroundColor(.primary)
-                        .lineLimit(nil)
+                        .lineLimit(2)
                         .truncationMode(.middle)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
@@ -494,15 +466,17 @@ struct NetworkInspectorView: View {
             maxWidth: .infinity,
             alignment: .leading
         )
-        .background(
-            Color(uiColor: .systemBackground)
-        )
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(Color.secondary.opacity(0.16))
-                .frame(height: 0.5)
-                .padding(.leading, 36)
+        .contextMenu {
+            Button {
+                copyURL(log)
+            } label: {
+                Label("Copy URL", systemImage: "doc.on.doc")
+            }
         }
+    }
+
+    private func copyURL(_ log: NetworkLog) {
+        UIPasteboard.general.string = log.url
     }
 
     // MARK: - Method Badge
