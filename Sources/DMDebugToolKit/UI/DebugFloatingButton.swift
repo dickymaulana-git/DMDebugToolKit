@@ -1,12 +1,12 @@
 import UIKit
 
-extension Notification.Name {
+public extension Notification.Name {
     static let debugDeviceDidShake = Notification.Name("debugDeviceDidShake")
 }
 
-final class ShakeDetectingWindow: UIWindow {
+public final class ShakeDetectingWindow: UIWindow {
 
-    override func motionEnded(
+    public override func motionEnded(
         _ motion: UIEvent.EventSubtype,
         with event: UIEvent?
     ) {

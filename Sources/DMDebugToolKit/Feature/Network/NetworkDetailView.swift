@@ -28,8 +28,8 @@ struct ExpandableText: View {
             Text(isExpanded || !isLong ? text : String(text.prefix(limit)) + "…")
                 .font(
                     isMonospaced
-                        ? .system(size: 12, design: .monospaced)
-                        : .system(size: 12, weight: .medium)
+                        ? .system(size: 11, design: .monospaced)
+                        : .system(size: 11, weight: .medium)
                 )
                 .foregroundColor(.primary)
                 .textSelection(.enabled)
@@ -42,7 +42,7 @@ struct ExpandableText: View {
                         isExpanded.toggle()
                     }
                 }
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 10, weight: .semibold))
                 .foregroundColor(DebugUIStyle.info)
                 .buttonStyle(.plain)
             }
@@ -140,7 +140,7 @@ struct NetworkDetailView: View {
                             .foregroundColor(.white)
 
                         Text(copyToastMessage)
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.system(size: 12, weight: .semibold))
                             .foregroundColor(.white)
                     }
                     .padding(.horizontal, 16)
@@ -195,7 +195,7 @@ struct NetworkDetailView: View {
                     Text(tab.rawValue)
                         .font(
                             .system(
-                                size: 14,
+                                size: 12,
                                 weight: selectedTab == tab ? .semibold : .regular
                             )
                         )
@@ -299,7 +299,7 @@ struct NetworkDetailView: View {
             )
 
             Text("Hold to copy")
-                .font(.system(size: 11))
+                .font(.system(size: 10))
                 .foregroundColor(.secondary)
                 .frame(maxWidth: .infinity, alignment: .center)
         }
@@ -415,7 +415,7 @@ struct NetworkDetailView: View {
             Text(urlTitle)
                 .font(
                     .system(
-                        size: 16,
+                        size: 14,
                         weight: .medium
                     )
                 )
@@ -571,14 +571,14 @@ struct NetworkDetailView: View {
                     Text(title)
                         .font(
                             .system(
-                                size: 14,
+                                size: 12,
                                 weight: .semibold
                             )
                         )
                         .foregroundColor(.primary)
 
                     Text(subtitle)
-                        .font(.system(size: 11))
+                        .font(.system(size: 10))
                         .foregroundColor(.secondary)
                 }
 
@@ -614,7 +614,7 @@ struct NetworkDetailView: View {
             Text(title)
                 .font(
                     .system(
-                        size: 15,
+                        size: 13,
                         weight: .semibold
                     )
                 )
@@ -637,12 +637,12 @@ struct NetworkDetailView: View {
 
         return VStack(alignment: .leading, spacing: 3) {
             Text(title.uppercased())
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 10, weight: .semibold))
                 .foregroundColor(.secondary)
 
             if let statusCode {
                 Text(displayValue)
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundColor(DebugUIStyle.statusColor(statusCode))
             } else {
                 ExpandableText(
@@ -719,7 +719,7 @@ struct NetworkDetailView: View {
             )
 
             Text("Hold to copy")
-                .font(.system(size: 11))
+                .font(.system(size: 10))
                 .foregroundColor(.secondary)
                 .frame(maxWidth: .infinity, alignment: .center)
         }
@@ -732,7 +732,7 @@ struct NetworkDetailView: View {
                 .foregroundColor(.secondary)
 
             TextField("Search..", text: $headerSearch)
-                .font(.system(size: 14))
+                .font(.system(size: 12))
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
 
@@ -768,7 +768,7 @@ struct NetworkDetailView: View {
 
         return VStack(alignment: .leading, spacing: 3) {
             Text(title)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 10, weight: .semibold))
                 .foregroundColor(.secondary)
                 .textSelection(.enabled)
 
@@ -819,7 +819,7 @@ struct NetworkDetailView: View {
                 Text(highlightJSON(value))
                     .font(
                         .system(
-                            size: 12,
+                            size: 11,
                             design: .monospaced
                         )
                     )

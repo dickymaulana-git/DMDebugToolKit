@@ -13,7 +13,7 @@ private enum DebugMenuColors {
 
 struct DebugView: View {
 
-    private static let appVersion = "3.0.0"
+    private static let appVersion = "3.1.0"
 
     @AppStorage("dm.debug.toolkit.themeMode")
     private var themeMode = "system"
@@ -231,11 +231,11 @@ struct DebugView: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("iOS Debug Toolkit")
-                    .font(.system(size: 21, weight: .bold))
+                    .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(.primary)
 
                 Text("by DM")
-                    .font(.system(size: 11))
+                    .font(.system(size: 9))
                     .foregroundStyle(.secondary)
             }
 

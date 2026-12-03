@@ -151,7 +151,7 @@ struct NetworkInspectorView: View {
                     Image(systemName: "trash")
                         .font(
                             .system(
-                                size: 13,
+                                size: 12,
                                 weight: .semibold
                             )
                         )
@@ -159,7 +159,7 @@ struct NetworkInspectorView: View {
                     Text("Clear")
                         .font(
                             .system(
-                                size: 13,
+                                size: 12,
                                 weight: .semibold
                             )
                         )
@@ -180,7 +180,7 @@ struct NetworkInspectorView: View {
             Text("Network Inspector")
                 .font(
                     .system(
-                        size: 16,
+                        size: 14,
                         weight: .medium
                     )
                 )
@@ -219,7 +219,7 @@ struct NetworkInspectorView: View {
                     "Cari URL, method, atau status",
                     text: $searchText
                 )
-                .font(.system(size: 14))
+                .font(.system(size: 12))
                 .autocorrectionDisabled(true)
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
@@ -228,7 +228,7 @@ struct NetworkInspectorView: View {
                     Text("\(filteredLogs.count) hasil")
                         .font(
                             .system(
-                                size: 11,
+                                size: 10,
                                 weight: .semibold
                             )
                         )
@@ -315,7 +315,7 @@ struct NetworkInspectorView: View {
                 Text(filter.rawValue)
                     .font(
                         .system(
-                            size: 13,
+                            size: 12,
                             weight: .semibold
                         )
                     )
@@ -323,7 +323,7 @@ struct NetworkInspectorView: View {
                 Text("\(count(for: filter))")
                     .font(
                         .system(
-                            size: 11,
+                            size: 10,
                             weight: .bold
                         )
                     )
@@ -425,7 +425,7 @@ struct NetworkInspectorView: View {
 
                     // URL dalam monospace, maksimal 2 baris, sisanya dipotong di tengah
                     Text(log.url)
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(.system(size: 11, design: .monospaced))
                         .foregroundColor(.primary)
                         .lineLimit(2)
                         .truncationMode(.middle)
@@ -442,7 +442,7 @@ struct NetworkInspectorView: View {
                                 from: log.timestamp
                             )
                         )
-                        .font(.system(size: 12))
+                        .font(.system(size: 11))
                     }
                     .foregroundColor(.secondary)
                 }
@@ -488,7 +488,7 @@ struct NetworkInspectorView: View {
         Text(method.uppercased())
             .font(
                 .system(
-                    size: 11,
+                    size: 10,
                     weight: .bold
                 )
             )
@@ -514,7 +514,7 @@ struct NetworkInspectorView: View {
         return Text(title)
             .font(
                 .system(
-                    size: 11,
+                    size: 10,
                     weight: .bold
                 )
             )
@@ -540,7 +540,7 @@ struct NetworkInspectorView: View {
         )
         .font(
             .system(
-                size: 12,
+                size: 11,
                 weight: .medium
             )
         )
@@ -574,7 +574,7 @@ struct NetworkInspectorView: View {
             )
             .font(
                 .system(
-                    size: 17,
+                    size: 15,
                     weight: .semibold
                 )
             )
@@ -598,7 +598,7 @@ struct NetworkInspectorView: View {
                 }
                 .font(
                     .system(
-                        size: 13,
+                        size: 12,
                         weight: .semibold
                     )
                 )
